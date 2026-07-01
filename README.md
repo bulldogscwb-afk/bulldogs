@@ -1,8 +1,11 @@
 # Central de gestão — como colocar no ar
 
-Este pacote tem 3 arquivos:
+Este pacote tem estes arquivos:
 - `index.html` — o painel inteiro (telas, regras, cálculos)
 - `schema.sql` — cria a "tabela" do banco de dados
+- `manifest.json` — permite instalar o painel como app no celular
+- `sw.js` — arquivo técnico que possibilita a instalação (não precisa mexer)
+- `icon-192.png` e `icon-512.png` — ícone do app
 - `README.md` — este guia
 
 Siga a ordem abaixo. Nenhum passo exige saber programar.
@@ -63,8 +66,10 @@ Siga a ordem abaixo. Nenhum passo exige saber programar.
 
 1. Entre no repositório que você já criou no GitHub.
 2. Clique em **Add file** → **Upload files**.
-3. Arraste os 3 arquivos desta pasta (`index.html`, `schema.sql`,
-   `README.md`) para a janela do navegador.
+3. Arraste **todos os arquivos** desta pasta (`index.html`, `schema.sql`,
+   `manifest.json`, `sw.js`, `icon-192.png`, `icon-512.png`, `README.md`)
+   para a janela do navegador — todos precisam estar na mesma pasta do
+   repositório para o app funcionar e ser instalável.
 4. Role para baixo e clique em **Commit changes**.
 
 Não precisa instalar nada nem usar linha de comando — o site do GitHub
@@ -106,6 +111,28 @@ ainda não existe nenhum usuário, a tela vai pedir pra você **criar a conta
 do Dono** — nome, usuário e senha. A partir daí, tudo funciona igual ao
 que testamos juntos no protótipo, só que os dados agora ficam guardados
 de verdade, permanentemente, no seu banco de dados.
+
+---
+
+## 7. Instalar como app no celular
+
+- **Android (Chrome)**: abra o site, toque no menu (⋮) e escolha
+  **"Instalar aplicativo"** ou **"Adicionar à tela inicial"**.
+- **iPhone (Safari)**: abra o site, toque no ícone de compartilhar
+  (quadrado com seta) e escolha **"Adicionar à Tela de Início"**.
+
+Depois disso, um ícone do painel aparece na tela inicial do celular,
+abrindo em tela cheia, sem barra de navegador — como um app de verdade.
+
+---
+
+## Sobre "esqueci minha senha"
+
+Não existe recuperação automática por e-mail (isso exigiria configurar um
+serviço de envio de e-mails, que não está incluído). Na prática: qualquer
+Dono ou Gerente consegue redefinir a senha de qualquer pessoa da sua
+unidade, direto na tela **Usuários**, com o botão **"Redefinir senha"**.
+Avise a pessoa a nova senha por WhatsApp ou pessoalmente.
 
 ---
 

@@ -2,8 +2,16 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Central de gestão</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#23201D">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Central">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/dist/tabler-icons.min.css">
@@ -191,7 +199,7 @@
   // ============ CONEXÃO COM O BANCO DE DADOS (Supabase) ============
   // Cole aqui a URL e a chave "anon public" do seu projeto Supabase.
   // Onde encontrar: no painel do Supabase, vá em Project Settings > API.
-  var SUPABASE_URL = 'https://tvhsuhtqkanaupelklwk.supabase.co';
+  var SUPABASE_URL = 'https://tvhsuhtqkanaupelklwk.supabase.co/rest/v1/';
   var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR2aHN1aHRxa2FuYXVwZWxrbHdrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI4NzEzNDAsImV4cCI6MjA5ODQ0NzM0MH0.wn95mXhYlquto910_TNn7_Do5RQlr5MgCQmEpaumcxo';
   var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -210,6 +218,7 @@
     {id:'dashboard', label:'Visão geral', icon:'ti-chart-bar', roles:['dono','gerente']},
     {id:'motoboys', label:'Motoboys', icon:'ti-motorbike', roles:['dono','gerente','supervisor','caixa']},
     {id:'fechamento', label:'Fechamento de caixa', icon:'ti-cash', roles:['dono','gerente','caixa']},
+    {id:'ponto', label:'Ponto', icon:'ti-clock-hour-4', roles:['dono','gerente','supervisor','equipe','caixa']},
     {id:'colaboradores', label:'Colaboradores', icon:'ti-address-book', roles:['dono','gerente']},
     {id:'receitas', label:'Receitas', icon:'ti-book-2', roles:['dono','gerente','supervisor']},
     {id:'processos', label:'Processos', icon:'ti-list-check', roles:['dono','gerente','supervisor']},
@@ -328,6 +337,31 @@
     });
   }
 
+  function showPromptText(message, confirmLabel, placeholder){
+    return new Promise(function(resolve){
+      var overlay = document.createElement('div');
+      overlay.className = 'confirm-overlay';
+      overlay.innerHTML =
+        '<div class="confirm-box">' +
+          '<div class="confirm-msg"></div>' +
+          '<input type="text" id="prompt-input" class="kv-input" style="width:100%; text-align:left; margin-bottom:16px;" placeholder="' + (placeholder||'') + '">' +
+          '<div class="confirm-actions">' +
+            '<button class="btn" id="confirm-cancel-btn">Cancelar</button>' +
+            '<button class="btn primary" id="confirm-ok-btn">' + (confirmLabel || 'Confirmar') + '</button>' +
+          '</div>' +
+        '</div>';
+      overlay.querySelector('.confirm-msg').textContent = message;
+      document.body.appendChild(overlay);
+      var input = overlay.querySelector('#prompt-input');
+      input.focus();
+      function close(result){ overlay.remove(); resolve(result); }
+      overlay.querySelector('#confirm-cancel-btn').onclick = function(){ close(null); };
+      overlay.querySelector('#confirm-ok-btn').onclick = function(){ close(input.value); };
+      input.addEventListener('keydown', function(ev){ if(ev.key==='Enter') close(input.value); });
+      overlay.addEventListener('click', function(ev){ if(ev.target===overlay) close(null); });
+    });
+  }
+
   function labelUnit(id){ var u = UNITS.find(function(x){return x.id===id;}); return u ? u.label : 'Todas as unidades'; }
   function labelRole(id){ return ROLES.find(function(r){return r.id===id;}).label; }
   function money(v){ return 'R$ ' + (Math.round((v||0)*100)/100).toFixed(2).replace('.',','); }
@@ -388,7 +422,7 @@
       all.push({id:'u'+Date.now(), nome:nome, username:username, passwordHash:hash, role:'dono', unit:null, ativo:true});
       var saved = await setData('users-list', all);
       if(!saved) return;
-      user = {nome:nome, role:'dono', unit:null};
+      user = {nome:nome, username:username, role:'dono', unit:null};
       enterApp();
     };
   }
@@ -396,7 +430,7 @@
   function renderLoginForm(card){
     card.innerHTML =
       '<div class="login-ticket">' +
-        '<div class="login-eyebrow">Central de gestão · protótipo</div>' +
+        '<div class="login-eyebrow">Central de gestão</div>' +
         '<div class="login-title">Entrar no painel</div>' +
       '</div>' +
       '<div class="field-label">Usuário</div>' +
@@ -404,7 +438,8 @@
       '<div class="field-label">Senha</div>' +
       '<input class="grid-input wide" style="width:100%;" type="password" id="lg-password" placeholder="sua senha">' +
       '<div id="login-error" style="color:var(--ember); font-size:12.5px; margin-top:10px;"></div>' +
-      '<button class="btn-primary" id="lg-enter">Entrar</button>';
+      '<button class="btn-primary" id="lg-enter">Entrar</button>' +
+      '<div style="text-align:center; font-size:12px; color:var(--muted); margin-top:14px;">Esqueceu a senha? Peça ao Dono ou Gerente da sua unidade pra redefinir em Usuários.</div>';
 
     async function tryLogin(){
       var username = document.getElementById('lg-username').value.trim().toLowerCase();
@@ -416,7 +451,7 @@
       var all = await getData('users-list', []);
       var found = all.find(function(u){ return u.ativo!==false && u.username && u.username.toLowerCase()===username && u.passwordHash===hash; });
       if(!found){ errEl.textContent = 'Usuário ou senha incorretos.'; return; }
-      user = {nome:found.nome, role:found.role, unit:found.unit};
+      user = {nome:found.nome, username:found.username, role:found.role, unit:found.unit};
       enterApp();
     }
 
@@ -468,6 +503,7 @@
     else if(currentPage === 'motoboys') await renderMotoboys(main);
     else if(currentPage === 'fechamento') await renderFechamento(main);
     else if(currentPage === 'colaboradores') await renderColaboradores(main);
+    else if(currentPage === 'ponto') await renderPonto(main);
     else if(currentPage === 'receitas') await renderList(main, 'recipes', 'Receitas', 'Ficha técnica única, compartilhada pelas duas unidades.');
     else if(currentPage === 'processos') await renderList(main, 'processes', 'Processos', 'SOPs e rotinas únicas, compartilhadas pelas duas unidades.');
     else if(currentPage === 'checklists') await renderChecklists(main);
@@ -1221,6 +1257,137 @@
       '<input type="' + type + '" id="' + id + '" placeholder="' + (placeholder||'') + '" ' + (val?('value="'+val+'"'):'') + (type==='number'?' step="0.01" min="0"':'') + '></div>';
   }
 
+  // ============ PONTO (todos batem o próprio; dono/gerente veem relatório) ============
+  function msToHoras(ms){
+    var totalMin = Math.round(ms/60000);
+    var h = Math.floor(totalMin/60), m = totalMin%60;
+    return h + 'h' + (m<10?'0':'') + m;
+  }
+
+  function pareamentoHoras(registros){
+    var ordenados = registros.slice().sort(function(a,b){ return a.timestamp.localeCompare(b.timestamp); });
+    var totalMs = 0, aberto = null, emAndamento = false;
+    ordenados.forEach(function(r){
+      if(r.tipo==='entrada'){ aberto = r.timestamp; }
+      else if(r.tipo==='saida' && aberto){ totalMs += (new Date(r.timestamp) - new Date(aberto)); aberto = null; }
+    });
+    if(aberto){ emAndamento = true; }
+    return {totalMs: totalMs, emAndamento: emAndamento};
+  }
+
+  async function renderPonto(main){
+    if(user.role==='dono' || user.role==='gerente'){
+      await renderPontoReport(main);
+    } else {
+      await renderPontoSelf(main);
+    }
+  }
+
+  async function renderPontoSelf(main){
+    var todos = await getData('ponto-registros', []);
+    var hoje = todayISO();
+    var meus = todos.filter(function(r){ return r.username===user.username && r.date===hoje; })
+      .sort(function(a,b){ return a.timestamp.localeCompare(b.timestamp); });
+    var ultimo = meus[meus.length-1];
+    var dentro = ultimo && ultimo.tipo==='entrada';
+    var proximo = dentro ? 'saida' : 'entrada';
+
+    var html = pageHead('Ponto', 'Registro do seu horário de hoje');
+
+    html += '<div class="card" style="text-align:center; padding:34px 20px;">';
+    html += '<div style="font-size:13px; color:var(--muted); margin-bottom:6px;">' + (dentro ? 'Você está com o ponto aberto desde ' + fmtDateTime(ultimo.timestamp).split(' ')[1] : 'Ponto fechado no momento') + '</div>';
+    html += '<button id="ponto-btn" class="btn primary" style="font-size:16px; padding:16px 34px; border-radius:12px; ' + (dentro?'background:var(--warn-txt); border-color:var(--warn-txt);':'') + '">' +
+      (dentro ? 'Bater ponto — Saída' : 'Bater ponto — Entrada') + '</button>';
+    html += '</div>';
+
+    html += '<div style="height:16px"></div><div class="card">';
+    html += '<div style="font-weight:600; font-size:14px; margin-bottom:8px;">Hoje</div>';
+    if(meus.length===0){
+      html += '<div class="empty">Nenhum registro hoje ainda.</div>';
+    } else {
+      html += '<table><thead><tr><th>Tipo</th><th>Horário</th></tr></thead><tbody>';
+      meus.forEach(function(r){
+        html += '<tr><td>' + (r.tipo==='entrada'?'Entrada':'Saída') + '</td><td class="num-cell">' + fmtDateTime(r.timestamp).split(' ')[1] + '</td></tr>';
+      });
+      var par = pareamentoHoras(meus);
+      html += '</tbody></table>';
+      html += '<div style="margin-top:10px; font-size:13px; color:var(--muted);">Total trabalhado hoje: <b class="mono">' + msToHoras(par.totalMs) + '</b>' + (par.emAndamento ? ' (em andamento)' : '') + '</div>';
+    }
+    html += '</div>';
+
+    main.innerHTML = html;
+
+    document.getElementById('ponto-btn').onclick = async function(){
+      var registro = {id:'p'+Date.now(), unit:user.unit, username:user.username, nome:user.nome, role:user.role, tipo:proximo, timestamp:new Date().toISOString(), date:hoje};
+      var all = await getData('ponto-registros', []);
+      all.push(registro);
+      var saved = await setData('ponto-registros', all);
+      if(saved){ logAudit(user.unit, 'Bateu ponto', (proximo==='entrada'?'Entrada':'Saída') + ' · ' + user.nome); }
+      renderPontoSelf(main);
+    };
+  }
+
+  async function renderPontoReport(main){
+    var canPickUnit = user.role==='dono';
+    var viewUnit = canPickUnit ? (window.__ptUnit || 'unidade1') : user.unit;
+    window.__ptUnit = viewUnit;
+    var wk = weekDefaultRange();
+    var startDate = window.__ptStart || wk.start;
+    var endDate = window.__ptEnd || wk.end;
+
+    var todos = await getData('ponto-registros', []);
+    var periodo = todos.filter(function(r){ return r.unit===viewUnit && r.date>=startDate && r.date<=endDate; });
+
+    var porPessoa = {};
+    periodo.forEach(function(r){
+      if(!porPessoa[r.username]) porPessoa[r.username] = {nome:r.nome, role:r.role, registros:[]};
+      porPessoa[r.username].registros.push(r);
+    });
+
+    var html = pageHead('Ponto', 'Horas trabalhadas da equipe no período');
+
+    if(canPickUnit){
+      html += '<div class="unit-toggle" style="margin-bottom:14px; width:fit-content;">';
+      UNITS.forEach(function(u){
+        html += '<button data-unit="' + u.id + '" class="' + (viewUnit===u.id?'active':'') + '">' + u.label + '</button>';
+      });
+      html += '</div>';
+    }
+
+    html += '<div class="card">';
+    html += '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">';
+    html += '<div style="font-weight:600; font-size:14px;">' + labelUnit(viewUnit) + '</div>';
+    html += '<div style="display:flex; gap:10px; flex-wrap:wrap;">';
+    html += '<div class="form-field" style="margin:0;"><label for="pt-start">Data inicial</label><input type="date" id="pt-start" value="' + startDate + '"></div>';
+    html += '<div class="form-field" style="margin:0;"><label for="pt-end">Data final</label><input type="date" id="pt-end" value="' + endDate + '"></div>';
+    html += '</div></div>';
+
+    var nomes = Object.keys(porPessoa).sort(function(a,b){ return porPessoa[a].nome.localeCompare(porPessoa[b].nome); });
+    html += '<div style="overflow-x:auto; margin-top:16px;"><table><thead><tr><th>Nome</th><th>Nível</th><th>Registros</th><th>Horas trabalhadas</th></tr></thead><tbody>';
+    if(nomes.length===0){
+      html += '<tr><td colspan="4" class="empty">Nenhum registro de ponto neste período.</td></tr>';
+    } else {
+      nomes.forEach(function(username){
+        var p = porPessoa[username];
+        var par = pareamentoHoras(p.registros);
+        html += '<tr><td>' + escapeHtml(p.nome) + '</td><td>' + labelRole(p.role) + '</td><td class="num-cell">' + p.registros.length + '</td>' +
+          '<td class="num-cell" style="font-weight:600;">' + msToHoras(par.totalMs) + (par.emAndamento?' (em andamento)':'') + '</td></tr>';
+      });
+    }
+    html += '</tbody></table></div>';
+    html += '</div>';
+
+    main.innerHTML = html;
+
+    if(canPickUnit){
+      main.querySelectorAll('.unit-toggle button').forEach(function(b){
+        b.onclick = function(){ window.__ptUnit = b.getAttribute('data-unit'); renderPontoReport(main); };
+      });
+    }
+    document.getElementById('pt-start').onchange = function(ev){ window.__ptStart = ev.target.value || startDate; renderPontoReport(main); };
+    document.getElementById('pt-end').onchange = function(ev){ window.__ptEnd = ev.target.value || endDate; renderPontoReport(main); };
+  }
+
   // ============ COLABORADORES (dono/gerente, ambas as unidades) ============
   var DOC_TIPOS = ['RG','CPF','CTPS','Comprovante de residência','Outro'];
   var ADVERTENCIA_GRAVIDADE = ['Verbal','Escrita','Suspensão'];
@@ -1779,7 +1946,7 @@
       html += '<table><thead><tr><th>Nome</th><th>Usuário</th><th>Nível</th><th>Unidade</th><th></th></tr></thead><tbody>';
       visible.forEach(function(u2){
         html += '<tr><td>' + escapeHtml(u2.nome) + '</td><td class="num-cell">' + escapeHtml(u2.username||'—') + '</td><td>' + labelRole(u2.role) + '</td><td>' + labelUnit(u2.unit) + '</td>' +
-          '<td><button class="btn" data-remove-user="' + u2.id + '">Revogar acesso</button></td></tr>';
+          '<td><button class="btn" data-reset-pw="' + u2.id + '">Redefinir senha</button> <button class="btn" data-remove-user="' + u2.id + '" style="border-color:var(--warn-txt); color:var(--warn-txt); margin-left:6px;">Revogar acesso</button></td></tr>';
       });
       html += '</tbody></table>';
     }
@@ -1822,6 +1989,25 @@
         renderUsuarios(main);
       };
     });
+
+    main.querySelectorAll('[data-reset-pw]').forEach(function(btn){
+      btn.onclick = async function(){
+        var id = btn.getAttribute('data-reset-pw');
+        var all = await getData('users-list', []);
+        var target = all.find(function(u2){ return u2.id===id; });
+        if(!target) return;
+        var newPassword = await showPromptText('Nova senha para ' + target.nome + ' (mínimo 4 caracteres):', 'Redefinir', 'Nova senha');
+        if(newPassword===null) return;
+        if(!newPassword || newPassword.length<4){ showToast('Senha muito curta (mínimo 4 caracteres).', 'error'); return; }
+        var idx = all.findIndex(function(u2){ return u2.id===id; });
+        all[idx].passwordHash = await hashPassword(newPassword);
+        var saved = await setData('users-list', all);
+        if(saved){
+          logAudit(target.unit, 'Redefiniu senha de usuário', target.nome);
+          showToast('Senha de ' + target.nome + ' redefinida. Avise a pessoa da nova senha.');
+        }
+      };
+    });
   }
 
   function escapeHtml(s){
@@ -1831,6 +2017,12 @@
   }
 
   renderLogin();
+
+  if('serviceWorker' in navigator){
+    window.addEventListener('load', function(){
+      navigator.serviceWorker.register('sw.js').catch(function(e){ console.error('sw register failed', e); });
+    });
+  }
 })();
 </script>
 </body>
